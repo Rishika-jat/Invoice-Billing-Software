@@ -63,7 +63,238 @@ export default function App() {
   const [activePaymentInvoice, setActivePaymentInvoice] = useState<Invoice | undefined>(undefined);
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(undefined);
 
-  // Sync state with server on mount
+// Default static playground data for offline hosting (e.g. Netlify)
+const LOCAL_DEFAULT_SETTINGS: ShopSettings = {
+  shopName: "Apex Digital Solutions",
+  shopAddress: "Suite 402, Tech Hub, Sector V, Salt Lake",
+  shopPhone: "+91 98765 43210",
+  shopEmail: "billing@apexdigital.com",
+  gstin: "19AAACA1234N1Z2",
+  stateName: "West Bengal",
+  termsAndConditions: "1. All goods sold are non-refundable.\n2. Interest @ 18% p.a. will be charged if payment is not made within due date.\n3. Warranty claims are subject to manufacturer terms.",
+  invoicePrefix: "ADX"
+};
+
+const LOCAL_DEFAULT_CUSTOMERS: Customer[] = [
+  {
+    id: "cust-1",
+    name: "Subhash Bose Electronics",
+    email: "subhash.bose@gmail.com",
+    phone: "98300 23456",
+    address: "12 Chowringhee Road, Kolkata",
+    gstin: "19BBBCD2233M1ZD",
+    state: "West Bengal",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: "cust-2",
+    name: "Narmada Retail Mart",
+    email: "procurement@narmada.in",
+    phone: "88990 12345",
+    address: "H.No 45/B, Scheme No. 54, Indore",
+    gstin: "23CCCDC3344K1ZE",
+    state: "Madhya Pradesh",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: "cust-3",
+    name: "Suresh Kumar",
+    email: "suresh.kumar@yahoo.com",
+    phone: "91122 33445",
+    address: "M-14, Kasturba Gandhi Marg, New Delhi",
+    state: "Delhi",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }
+];
+
+const LOCAL_DEFAULT_INVOICES: Invoice[] = [
+  {
+    id: "inv-1",
+    invoiceNumber: "ADX/2026-001",
+    date: "2026-05-15",
+    dueDate: "2026-06-15",
+    customerId: "cust-1",
+    customerDetails: {
+      name: "Subhash Bose Electronics",
+      phone: "98300 23456",
+      email: "subhash.bose@gmail.com",
+      address: "12 Chowringhee Road, Kolkata",
+      gstin: "19BBBCD2233M1ZD",
+      state: "West Bengal"
+    },
+    items: [
+      {
+        id: "item-1",
+        name: "Dell UltraSharp 27\" Hub Monitor",
+        hsnCode: "84713010",
+        quantity: 2,
+        price: 24500,
+        gstRate: 18,
+        discount: 5,
+        totalBeforeGst: 46550,
+        gstAmount: 8379,
+        totalAmount: 54929
+      },
+      {
+        id: "item-2",
+        name: "Logitech MX Master 3S Wireless Mouse",
+        hsnCode: "84716060",
+        quantity: 3,
+        price: 8500,
+        gstRate: 18,
+        discount: 0,
+        totalBeforeGst: 25500,
+        gstAmount: 4590,
+        totalAmount: 30090
+      }
+    ],
+    subtotal: 74500,
+    discountType: "percentage",
+    discountValue: 0,
+    discountAmount: 0,
+    gstType: "CGST_SGST",
+    cgstAmount: 6484.5,
+    sgstAmount: 6484.5,
+    igstAmount: 0,
+    totalGst: 12969,
+    total: 85019,
+    status: "paid",
+    amountPaid: 85019,
+    notes: "Thank you for shopping with us! Standard 3 year warranty on Monitor, 1 year on Mouse.",
+    createdAt: "2026-05-15T10:00:00Z",
+    updatedAt: "2026-05-15T11:30:00Z"
+  },
+  {
+    id: "inv-2",
+    invoiceNumber: "ADX/2026-002",
+    date: "2026-05-20",
+    dueDate: "2026-06-20",
+    customerId: "cust-2",
+    customerDetails: {
+      name: "Narmada Retail Mart",
+      phone: "88990 12345",
+      email: "procurement@narmada.in",
+      address: "H.No 45/B, Scheme No. 54, Indore",
+      gstin: "23CCCDC3344K1ZE",
+      state: "Madhya Pradesh"
+    },
+    items: [
+      {
+        id: "item-3",
+        name: "Lenovo ThinkPad E14 Laptop",
+        hsnCode: "84713020",
+        quantity: 1,
+        price: 52000,
+        gstRate: 18,
+        discount: 0,
+        totalBeforeGst: 52000,
+        gstAmount: 9360,
+        totalAmount: 61360
+      },
+      {
+        id: "item-4",
+        name: "TP-Link AX1800 Wi-Fi 6 Router",
+        hsnCode: "85176290",
+        quantity: 2,
+        price: 4200,
+        gstRate: 12,
+        discount: 10,
+        totalBeforeGst: 7560,
+        gstAmount: 907.2,
+        totalAmount: 8467.2
+      }
+    ],
+    subtotal: 60400,
+    discountType: "percentage",
+    discountValue: 0,
+    discountAmount: 0,
+    gstType: "IGST",
+    cgstAmount: 0,
+    sgstAmount: 0,
+    igstAmount: 10267.2,
+    totalGst: 10267.2,
+    total: 69827.2,
+    status: "partially_paid",
+    amountPaid: 35000,
+    notes: "Payment of INR 35,000 received via UPI on May 21st.",
+    createdAt: "2026-05-20T14:30:00Z",
+    updatedAt: "2026-05-21T09:15:00Z"
+  },
+  {
+    id: "inv-3",
+    invoiceNumber: "ADX/2026-003",
+    date: "2026-05-28",
+    dueDate: "2026-06-10",
+    customerId: "cust-3",
+    customerDetails: {
+      name: "Suresh Kumar",
+      phone: "91122 33445",
+      address: "M-14, Kasturba Gandhi Marg, New Delhi",
+      state: "Delhi"
+    },
+    items: [
+      {
+        id: "item-5",
+        name: "Sony WH-1000XM5 ANC Headphones",
+        hsnCode: "85183000",
+        quantity: 1,
+        price: 26999,
+        gstRate: 18,
+        discount: 0,
+        totalBeforeGst: 26999,
+        gstAmount: 4859.82,
+        totalAmount: 31858.82
+      }
+    ],
+    subtotal: 26999,
+    discountType: "fixed",
+    discountValue: 1000,
+    discountAmount: 1000,
+    gstType: "IGST",
+    cgstAmount: 0,
+    sgstAmount: 0,
+    igstAmount: 4679.82,
+    totalGst: 4679.82,
+    total: 30678.82,
+    status: "unpaid",
+    amountPaid: 0,
+    notes: "",
+    createdAt: "2026-05-28T08:00:00Z",
+    updatedAt: "2026-05-28T08:00:00Z"
+  }
+];
+
+const LOCAL_DEFAULT_PAYMENTS: Payment[] = [
+  {
+    id: "pay-1",
+    invoiceId: "inv-1",
+    invoiceNumber: "ADX/2026-001",
+    customerId: "cust-1",
+    customerName: "Subhash Bose Electronics",
+    amount: 85019,
+    date: "2026-05-15",
+    paymentMethod: "bank_transfer",
+    referenceNo: "NEFT4127814917",
+    notes: "Total invoice cleared."
+  },
+  {
+    id: "pay-2",
+    invoiceId: "inv-2",
+    invoiceNumber: "ADX/2026-002",
+    customerId: "cust-2",
+    customerName: "Narmada Retail Mart",
+    amount: 35000,
+    date: "2026-05-21",
+    paymentMethod: "upi",
+    referenceNo: "UPI99321288921",
+    notes: "Advance installment"
+  }
+];
+
+  // Sync state with server or local persistence on mount
   useEffect(() => {
     fetchData();
   }, []);
@@ -72,13 +303,51 @@ export default function App() {
     try {
       setIsLoading(true);
       const res = await fetch("/api/all");
+      if (!res.ok) {
+        throw new Error("HTTP Status " + res.status);
+      }
       const data = await res.json();
-      setInvoices(data.invoices || []);
-      setCustomers(data.customers || []);
-      setPayments(data.payments || []);
-      setSettings(data.settings || null);
+      
+      const loadedInvoices = data.invoices || [];
+      const loadedCustomers = data.customers || [];
+      const loadedPayments = data.payments || [];
+      const loadedSettings = data.settings || null;
+
+      setInvoices(loadedInvoices);
+      setCustomers(loadedCustomers);
+      setPayments(loadedPayments);
+      setSettings(loadedSettings);
+
+      // Save to local cache
+      localStorage.setItem("invoices", JSON.stringify(loadedInvoices));
+      localStorage.setItem("customers", JSON.stringify(loadedCustomers));
+      localStorage.setItem("payments", JSON.stringify(loadedPayments));
+      if (loadedSettings) {
+        localStorage.setItem("settings", JSON.stringify(loadedSettings));
+      }
     } catch (error) {
-      console.error("Error communicating with Express backend", error);
+      console.warn("Backend Express API offline or returned non-JSON fallback. Commencing visual local storage playground mode.", error);
+      
+      const lsInvoices = localStorage.getItem("invoices");
+      const lsCustomers = localStorage.getItem("customers");
+      const lsPayments = localStorage.getItem("payments");
+      const lsSettings = localStorage.getItem("settings");
+
+      const finalInvoices = lsInvoices ? JSON.parse(lsInvoices) : LOCAL_DEFAULT_INVOICES;
+      const finalCustomers = lsCustomers ? JSON.parse(lsCustomers) : LOCAL_DEFAULT_CUSTOMERS;
+      const finalPayments = lsPayments ? JSON.parse(lsPayments) : LOCAL_DEFAULT_PAYMENTS;
+      const finalSettings = lsSettings ? JSON.parse(lsSettings) : LOCAL_DEFAULT_SETTINGS;
+
+      setInvoices(finalInvoices);
+      setCustomers(finalCustomers);
+      setPayments(finalPayments);
+      setSettings(finalSettings);
+
+      // Initialize structures in localStorage so it keeps working purely on-device
+      if (!lsInvoices) localStorage.setItem("invoices", JSON.stringify(LOCAL_DEFAULT_INVOICES));
+      if (!lsCustomers) localStorage.setItem("customers", JSON.stringify(LOCAL_DEFAULT_CUSTOMERS));
+      if (!lsPayments) localStorage.setItem("payments", JSON.stringify(LOCAL_DEFAULT_PAYMENTS));
+      if (!lsSettings) localStorage.setItem("settings", JSON.stringify(LOCAL_DEFAULT_SETTINGS));
     } finally {
       setIsLoading(false);
     }
@@ -95,11 +364,11 @@ export default function App() {
 
   // POST new customer
   const handleSaveCustomer = async (custData: Partial<Customer>) => {
-    try {
-      const isEdit = !!custData.id;
-      const url = isEdit ? `/api/customers/${custData.id}` : "/api/customers";
-      const method = isEdit ? "PUT" : "POST";
+    const isEdit = !!custData.id;
+    const url = isEdit ? `/api/customers/${custData.id}` : "/api/customers";
+    const method = isEdit ? "PUT" : "POST";
 
+    try {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -113,8 +382,57 @@ export default function App() {
       setShowCustomerModal(false);
       setEditingCustomer(undefined);
     } catch (err) {
-      console.error(err);
-      alert("Error adding customer, please retry.");
+      console.warn("Express backend offline or failed. Persisting locally via LocalStorage...", err);
+      
+      let updatedCustomers = [...customers];
+      if (isEdit) {
+        updatedCustomers = customers.map(c => c.id === custData.id ? { 
+          ...c, 
+          ...custData, 
+          updatedAt: new Date().toISOString() 
+        } as Customer : c);
+      } else {
+        const newCust: Customer = {
+          id: `cust-${Date.now()}`,
+          name: custData.name || "Unnamed Customer",
+          email: custData.email || "",
+          phone: custData.phone || "",
+          address: custData.address || "",
+          gstin: custData.gstin || "",
+          state: custData.state || settings?.stateName || "",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        updatedCustomers.push(newCust);
+      }
+
+      setCustomers(updatedCustomers);
+      localStorage.setItem("customers", JSON.stringify(updatedCustomers));
+      
+      if (isEdit) {
+        const updatedInvoices = invoices.map(inv => {
+          if (inv.customerId === custData.id) {
+            return {
+              ...inv,
+              customerDetails: {
+                ...inv.customerDetails,
+                name: custData.name || inv.customerDetails?.name || "",
+                phone: custData.phone || inv.customerDetails?.phone || "",
+                email: custData.email || inv.customerDetails?.email || "",
+                address: custData.address || inv.customerDetails?.address || "",
+                gstin: custData.gstin || inv.customerDetails?.gstin || "",
+                state: custData.state || inv.customerDetails?.state || "",
+              }
+            };
+          }
+          return inv;
+        });
+        setInvoices(updatedInvoices);
+        localStorage.setItem("invoices", JSON.stringify(updatedInvoices));
+      }
+
+      setShowCustomerModal(false);
+      setEditingCustomer(undefined);
     }
   };
 
@@ -122,11 +440,13 @@ export default function App() {
     if (!confirm("Are you sure you want to delete this customer? Outstanding references to items won't be broken, but they'll remain unlinked.")) return;
     try {
       const res = await fetch(`/api/customers/${id}`, { method: "DELETE" });
-      if (res.ok) {
-        setCustomers(customers.filter(c => c.id !== id));
-      }
+      if (!res.ok) throw new Error("DELETE failed on server");
+      setCustomers(customers.filter(c => c.id !== id));
     } catch (err) {
-      console.error(err);
+      console.warn("Express backend delete failed. Removing from LocalStorage...", err);
+      const updatedCustomers = customers.filter(c => c.id !== id);
+      setCustomers(updatedCustomers);
+      localStorage.setItem("customers", JSON.stringify(updatedCustomers));
     }
   };
 
@@ -144,8 +464,44 @@ export default function App() {
       await fetchData();
       setShowInvoiceCreator(false);
     } catch (err) {
-      console.error(err);
-      alert("Error creating invoice. Verify all item pricing fields.");
+      console.warn("Express backend invoice registration failed. Saving offline via LocalStorage...", err);
+
+      const id = invData.id || `inv-${Date.now()}`;
+      const prefix = settings?.invoicePrefix || "INV";
+      const sequentialNum = String(invoices.length + 1).padStart(3, "0");
+      const yearSuffix = new Date().getFullYear();
+      const invoiceNumber = invData.invoiceNumber || `${prefix}/${yearSuffix}-${sequentialNum}`;
+
+      const finalInvoice: Invoice = {
+        id,
+        invoiceNumber,
+        date: invData.date || new Date().toISOString().split("T")[0],
+        dueDate: invData.dueDate || new Date().toISOString().split("T")[0],
+        customerId: invData.customerId || "",
+        customerDetails: invData.customerDetails || { name: "Walk-in Customer" },
+        items: invData.items || [],
+        subtotal: invData.subtotal || 0,
+        discountType: invData.discountType || "percentage",
+        discountValue: invData.discountValue || 0,
+        discountAmount: invData.discountAmount || 0,
+        gstType: invData.gstType || "CGST_SGST",
+        cgstAmount: invData.cgstAmount || 0,
+        sgstAmount: invData.sgstAmount || 0,
+        igstAmount: invData.igstAmount || 0,
+        totalGst: invData.totalGst || 0,
+        total: invData.total || 0,
+        status: invData.status || "unpaid",
+        amountPaid: invData.amountPaid || 0,
+        notes: invData.notes || "",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const updatedInvoices = [finalInvoice, ...invoices];
+      setInvoices(updatedInvoices);
+      localStorage.setItem("invoices", JSON.stringify(updatedInvoices));
+
+      setShowInvoiceCreator(false);
     }
   };
 
@@ -154,16 +510,25 @@ export default function App() {
     if (!confirm("Delete this invoice forever? Associated payment records will also be deleted!")) return;
     try {
       const res = await fetch(`/api/invoices/${id}`, { method: "DELETE" });
-      if (res.ok) {
-        // Update local state directly to be fast
-        setInvoices(invoices.filter(i => i.id !== id));
-        setPayments(payments.filter(p => p.invoiceId !== id));
-        if (selectedInvoice?.id === id) {
-          setSelectedInvoice(null);
-        }
+      if (!res.ok) throw new Error("DELETE failed on server");
+      
+      setInvoices(invoices.filter(i => i.id !== id));
+      setPayments(payments.filter(p => p.invoiceId !== id));
+      if (selectedInvoice?.id === id) {
+        setSelectedInvoice(null);
       }
     } catch (err) {
-      console.error(err);
+      console.warn("Express backend delete failed. Removing from LocalStorage...", err);
+      const updatedInvoices = invoices.filter(i => i.id !== id);
+      const updatedPayments = payments.filter(p => p.invoiceId !== id);
+      
+      setInvoices(updatedInvoices);
+      setPayments(updatedPayments);
+      localStorage.setItem("invoices", JSON.stringify(updatedInvoices));
+      localStorage.setItem("payments", JSON.stringify(updatedPayments));
+      if (selectedInvoice?.id === id) {
+        setSelectedInvoice(null);
+      }
     }
   };
 
@@ -189,8 +554,66 @@ export default function App() {
       setShowPaymentModal(false);
       setActivePaymentInvoice(undefined);
     } catch (err) {
-      console.error(err);
-      alert("Could not register payment. Check remaining balances.");
+      console.warn("Express backend payment registration failed. Recording offline...", err);
+
+      if (!payData.invoiceId || !payData.amount || payData.amount <= 0) {
+        alert("Invoice ID and Positive Amount required");
+        return;
+      }
+
+      const invoiceIdx = invoices.findIndex(inv => inv.id === payData.invoiceId);
+      if (invoiceIdx === -1) {
+        alert("Invoice not found locally");
+        return;
+      }
+
+      const invoice = { ...invoices[invoiceIdx] };
+      const customer = customers.find(c => c.id === invoice.customerId);
+
+      const newPayment: Payment = {
+        invoiceId: payData.invoiceId,
+        amount: payData.amount,
+        paymentMethod: payData.paymentMethod || "upi",
+        referenceNo: payData.referenceNo || "",
+        notes: payData.notes || "",
+        id: payData.id || `pay-${Date.now()}`,
+        invoiceNumber: invoice.invoiceNumber,
+        customerId: invoice.customerId,
+        customerName: customer ? customer.name : (invoice.customerDetails?.name || "Walk-in Customer"),
+        date: payData.date || new Date().toISOString().split("T")[0]
+      };
+
+      const newAmountPaid = Number((invoice.amountPaid + payData.amount).toFixed(2));
+      invoice.amountPaid = newAmountPaid;
+
+      if (invoice.amountPaid >= invoice.total - 0.05) {
+        invoice.status = "paid";
+      } else if (invoice.amountPaid > 0) {
+        invoice.status = "partially_paid";
+      } else {
+        const due = new Date(invoice.dueDate).getTime();
+        const now = Date.now();
+        invoice.status = now > due ? "overdue" : "unpaid";
+      }
+      invoice.updatedAt = new Date().toISOString();
+
+      const updatedInvoices = [...invoices];
+      updatedInvoices[invoiceIdx] = invoice;
+
+      const updatedPayments = [newPayment, ...payments];
+
+      setInvoices(updatedInvoices);
+      setPayments(updatedPayments);
+      
+      localStorage.setItem("invoices", JSON.stringify(updatedInvoices));
+      localStorage.setItem("payments", JSON.stringify(updatedPayments));
+
+      if (selectedInvoice && selectedInvoice.id === payData.invoiceId) {
+        setSelectedInvoice(invoice);
+      }
+
+      setShowPaymentModal(false);
+      setActivePaymentInvoice(undefined);
     }
   };
 
@@ -207,9 +630,14 @@ export default function App() {
         const data = await res.json();
         setSettings(data);
         setShowSettingsModal(false);
+      } else {
+        throw new Error("Settings save failed on server");
       }
     } catch (err) {
-      console.error(err);
+      console.warn("Express backend setting save failed. Storing in LocalStorage...", err);
+      setSettings(settingsData);
+      localStorage.setItem("settings", JSON.stringify(settingsData));
+      setShowSettingsModal(false);
     }
   };
 
