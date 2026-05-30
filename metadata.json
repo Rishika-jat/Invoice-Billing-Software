@@ -1,0 +1,6 @@
+{
+  "name": "Shop Invoice & Billing System",
+  "description": "An elegant billing, invoicing, customer, and GST calculation dashboard tailored for retail shops.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
